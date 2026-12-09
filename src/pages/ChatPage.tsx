@@ -10,7 +10,6 @@ import {
   getSession,
   listChats,
   rateChat,
-  requestTeacher,
   sendFeedback,
 } from "../api/client";
 import { streamChat } from "../api/chatStream";
@@ -24,7 +23,6 @@ import ErrorBanner from "../components/ErrorBanner";
 import MessageList from "../components/MessageList";
 import ReadOnlyFooter from "../components/ReadOnlyFooter";
 import StarterChips from "../components/StarterChips";
-import TeacherRequestDialog from "../components/TeacherRequestDialog";
 import TopicSidebar from "../components/TopicSidebar";
 import { SHOW_DEBUG } from "../config";
 import { readVoiceReplies, speakAnswer, speechLangFor, stopSpeaking, writeVoiceReplies } from "../speech/readAloud";
@@ -77,7 +75,6 @@ export default function ChatPage() {
   const [closing, setClosing] = useState(false);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [ratingOpen, setRatingOpen] = useState(false);
-  const [teacherDialogOpen, setTeacherDialogOpen] = useState(false);
   const [confirmNewChatOpen, setConfirmNewChatOpen] = useState(false);
   const [startingChat, setStartingChat] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -149,7 +146,6 @@ export default function ChatPage() {
     setClosePromptFor(null);
     setCloseError(null);
     setRatingOpen(false);
-    setTeacherDialogOpen(false);
     setConfirmNewChatOpen(false);
     setStartError(null);
     if (locationContextRef.current) setContext(locationContextRef.current);
@@ -346,31 +342,6 @@ export default function ChatPage() {
     inputRef.current?.focus();
   }
 
-  async function handleTeacherRequest(note: string) {
-    if (!sessionId) return;
-    try {
-      const res = await requestTeacher(sessionId, note || undefined);
-      setDetail(
-        (d) =>
-          d && {
-            ...d,
-            status: res.status,
-            teacherRequestedAt: res.teacherRequestedAt ?? new Date().toISOString(),
-            askToClose: false,
-          },
-      );
-    } catch (err) {
-      if (!isNotOpenError(err)) throw err;
-      // Already closed (e.g. in another tab): show the chat as it really is.
-      await reloadSession().catch(() => {
-        /* keep the current view */
-      });
-    }
-    setClosePromptFor(null);
-    setTeacherDialogOpen(false);
-    refreshHistory();
-  }
-
   async function handleRate(rating: number, comment: string) {
     if (!sessionId) return;
     try {
@@ -452,7 +423,6 @@ export default function ChatPage() {
     );
   }
 
-  const hasAnswer = state.messages.some((m) => m.role === "assistant" && m.status !== "streaming" && m.content !== "");
   const showClosePrompt = !readOnly && !state.isStreaming && closePromptFor !== null;
 
   return (
@@ -467,7 +437,6 @@ export default function ChatPage() {
         <ContextChips
           context={context}
           onOpenSidebar={() => setSidebarOpen(true)}
-          onTalkToTeacher={detail?.status === "open" && hasAnswer ? () => setTeacherDialogOpen(true) : undefined}
         />
         <div className="flex min-h-0 flex-1">
           <TopicSidebar
@@ -512,7 +481,6 @@ export default function ChatPage() {
                           error={closeError}
                           onYes={handleCloseDoubt}
                           onNo={handleKeepAsking}
-                          onTeacher={() => setTeacherDialogOpen(true)}
                         />
                       ),
                     }
@@ -558,11 +526,6 @@ export default function ChatPage() {
         </div>
       </div>
 
-      <TeacherRequestDialog
-        open={teacherDialogOpen}
-        onClose={() => setTeacherDialogOpen(false)}
-        onSubmit={handleTeacherRequest}
-      />
       <ConfirmDialog
         open={confirmNewChatOpen}
         title="Start a new chat?"

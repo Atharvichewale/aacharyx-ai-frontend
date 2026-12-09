@@ -1,15 +1,14 @@
 import { useEffect, useId, useRef } from "react";
-import { CircleCheck, LoaderCircle, MessageCircleQuestion, Phone } from "lucide-react";
+import { CircleCheck, LoaderCircle, MessageCircleQuestion } from "lucide-react";
 
 interface ClosePromptProps {
   closing: boolean;
   error?: string | null;
   onYes: () => void;
   onNo: () => void;
-  onTeacher: () => void;
 }
 
-export default function ClosePrompt({ closing, error, onYes, onNo, onTeacher }: ClosePromptProps) {
+export default function ClosePrompt({ closing, error, onYes, onNo }: ClosePromptProps) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -45,14 +44,6 @@ export default function ClosePrompt({ closing, error, onYes, onNo, onTeacher }: 
           No, I have more questions
         </button>
       </div>
-      <button
-        onClick={onTeacher}
-        disabled={closing}
-        className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 hover:underline disabled:opacity-60 dark:text-amber-400"
-      >
-        <Phone size={14} />
-        Still not solved? Talk to a teacher
-      </button>
       {error && (
         <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">
           {error}

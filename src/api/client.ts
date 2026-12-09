@@ -105,13 +105,6 @@ export async function closeChat(sessionId: string): Promise<SessionStatusRespons
   return request<SessionStatusResponse>(`/api/sessions/${sessionId}/close`, { method: "POST" });
 }
 
-export async function requestTeacher(sessionId: string, note?: string): Promise<SessionStatusResponse> {
-  return request<SessionStatusResponse>(`/api/sessions/${sessionId}/teacher-request`, {
-    method: "POST",
-    body: JSON.stringify(note ? { note } : {}),
-  });
-}
-
 export async function rateChat(sessionId: string, rating: number, comment?: string): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>(`/api/sessions/${sessionId}/feedback`, {
     method: "POST",

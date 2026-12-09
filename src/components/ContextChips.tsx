@@ -1,17 +1,15 @@
-import { Bot, Menu, Phone } from "lucide-react";
+import { Bot, Menu } from "lucide-react";
 import type { SessionContextData } from "../types";
 
 interface ContextChipsProps {
   context: SessionContextData;
   onOpenSidebar?: () => void;
-  /** Shown only while the chat is open and has at least one answer. */
-  onTalkToTeacher?: () => void;
 }
 
 const CHIP =
   "inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-inset ring-white/20";
 
-export default function ContextChips({ context, onOpenSidebar, onTalkToTeacher }: ContextChipsProps) {
+export default function ContextChips({ context, onOpenSidebar }: ContextChipsProps) {
   return (
     <header className="relative shrink-0 overflow-hidden bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white">
       <div aria-hidden className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
@@ -59,18 +57,6 @@ export default function ContextChips({ context, onOpenSidebar, onTalkToTeacher }
           <span className={CHIP}>Grade {context.grade}</span>
           <span className={CHIP}>{context.board}</span>
         </div>
-
-        {onTalkToTeacher && (
-          <button
-            className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-amber-400/90 px-2.5 text-sm font-semibold text-amber-950 shadow-sm transition hover:bg-amber-300 active:scale-95 xl:px-4"
-            onClick={onTalkToTeacher}
-            aria-label="Talk to a teacher"
-            title="Talk to a teacher"
-          >
-            <Phone size={15} />
-            <span className="hidden xl:inline">Talk to a teacher</span>
-          </button>
-        )}
       </div>
     </header>
   );
