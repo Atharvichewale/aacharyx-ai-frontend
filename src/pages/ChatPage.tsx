@@ -5,7 +5,6 @@ import {
   ApiError,
   closeChat,
   createSession,
-  getCatalog,
   getMessages,
   getOutline,
   getSession,
@@ -27,12 +26,11 @@ import ReadOnlyFooter from "../components/ReadOnlyFooter";
 import StarterChips from "../components/StarterChips";
 import TeacherRequestDialog from "../components/TeacherRequestDialog";
 import TopicSidebar from "../components/TopicSidebar";
-import { PLAN_ID, SHOW_DEBUG } from "../config";
+import { SHOW_DEBUG } from "../config";
 import { readVoiceReplies, speakAnswer, speechLangFor, stopSpeaking, writeVoiceReplies } from "../speech/readAloud";
 import { chatReducer, initialChatState, PENDING_ASSISTANT_ID } from "../state/chatReducer";
 import { useSession } from "../state/SessionContext";
 import type {
-  CatalogOption,
   ChatMessage,
   ChatSummary,
   OutlineResponse,
@@ -69,7 +67,6 @@ export default function ChatPage() {
   const [context, setContext] = useState<SessionContextData | null>(locationState?.context ?? null);
   const starterQuestions = locationState?.starterQuestions ?? [];
   const [outline, setOutline] = useState<OutlineResponse | null>(null);
-  const [catalogOptions, setCatalogOptions] = useState<CatalogOption[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -198,14 +195,6 @@ export default function ChatPage() {
     };
   }, [planId, cpId]);
 
-  useEffect(() => {
-    getCatalog([PLAN_ID])
-      .then((data) => setCatalogOptions(data.options))
-      .catch(() => {
-        /* only needed for "Switch to {subject}" buttons; fine to skip on failure */
-      });
-  }, []);
-
   const send = useCallback(
     (text: string, retryOfMessageId?: string) => {
       if (!sessionId) return;
@@ -326,16 +315,6 @@ export default function ChatPage() {
       state: { context: session.context, starterQuestions: session.starterQuestions },
     });
     refreshHistory();
-  }
-
-  async function handleSwitchSubject(subjectName: string) {
-    const match = catalogOptions.find((o) => o.subjectName === subjectName);
-    if (!match) return;
-    try {
-      await openSubjectChat(match.planId, match.cpId);
-    } catch {
-      /* best-effort */
-    }
   }
 
   async function handleCloseDoubt() {
@@ -523,7 +502,6 @@ export default function ChatPage() {
               readOnly={readOnly}
               onRetry={handleRetry}
               onFeedback={handleFeedback}
-              onSwitchSubject={handleSwitchSubject}
               afterMessage={
                 showClosePrompt && closePromptFor
                   ? {

@@ -4,18 +4,18 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import CitationChip from "./CitationChip";
 
 interface MarkdownAnswerProps {
   content: string;
   streaming?: boolean;
-  onCitationClick?: (id: string) => void;
 }
 
-const CITATION_RE = /\[S(\d+)\]/g;
+// Source markers the tutor adds after sentences, e.g. " [S1]", "[S2][S4]" or "[S1, S3]".
+// Sources aren't shown in the app, so the markers are removed from what students see and copy.
+const CITATION_RE = /[ \t]*\[S\d+(?:\s*,\s*S\d+)*\]/g;
 
-function preprocessCitations(text: string): string {
-  return text.replace(CITATION_RE, (_match, n: string) => `[S${n}](#src-S${n})`);
+export function stripCitations(text: string): string {
+  return text.replace(CITATION_RE, "");
 }
 
 // Always rendered on the dark purple tutor bubble, hence prose-invert in both themes.
@@ -30,20 +30,15 @@ const PROSE = clsx(
   "prose-th:text-white prose-td:border-white/10 prose-thead:border-white/20",
 );
 
-export default function MarkdownAnswer({ content, streaming, onCitationClick }: MarkdownAnswerProps) {
-  // Memoized so citation chips aren't remounted on every streamed delta (new component identity = remount).
+export default function MarkdownAnswer({ content, streaming }: MarkdownAnswerProps) {
+  // Memoized so the custom renderers keep a stable identity across streamed deltas.
   const components = useMemo<Components>(
     () => ({
-      a: ({ href, children }) => {
-        if (href?.startsWith("#src-S")) {
-          return <CitationChip id={href.replace("#src-", "")} onClick={onCitationClick} />;
-        }
-        return (
-          <a href={href} target="_blank" rel="noreferrer">
-            {children}
-          </a>
-        );
-      },
+      a: ({ href, children }) => (
+        <a href={href} target="_blank" rel="noreferrer">
+          {children}
+        </a>
+      ),
       // Wide tables scroll inside the bubble instead of overflowing it on narrow screens.
       table: ({ children }) => (
         <div className="overflow-x-auto">
@@ -51,13 +46,13 @@ export default function MarkdownAnswer({ content, streaming, onCitationClick }: 
         </div>
       ),
     }),
-    [onCitationClick],
+    [],
   );
 
   return (
     <div className={clsx(PROSE, streaming && "is-streaming")}>
       <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} skipHtml components={components}>
-        {preprocessCitations(content)}
+        {stripCitations(content)}
       </ReactMarkdown>
     </div>
   );

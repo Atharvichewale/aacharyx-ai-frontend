@@ -1,12 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import clsx from "clsx";
 import {
   Bot,
   Check,
   CheckCheck,
-  ChevronDown,
   Copy,
-  Library,
   Square,
   ThumbsDown,
   ThumbsUp,
@@ -16,12 +14,11 @@ import {
 import { parseServerDate } from "../api/client";
 import { speakAnswer, stopSpeaking, ttsSupported, useSpeakingId } from "../speech/readAloud";
 import { PENDING_USER_ID } from "../state/chatReducer";
-import type { ChatMessage, Source } from "../types";
+import type { ChatMessage } from "../types";
 import DebugDrawer from "./DebugDrawer";
 import ErrorBanner from "./ErrorBanner";
 import InfoCard from "./InfoCard";
-import MarkdownAnswer from "./MarkdownAnswer";
-import SourceCards from "./SourceCards";
+import MarkdownAnswer, { stripCitations } from "./MarkdownAnswer";
 import StatusLine from "./StatusLine";
 
 interface MessageBubbleProps {
@@ -54,18 +51,6 @@ const ACTION_TONES = {
 
 const ACTION_BUTTON = "flex h-7 w-7 items-center justify-center rounded-md transition active:scale-90";
 
-const MAX_KEY_SOURCES = 3;
-
-// Key sources = the ones the answer actually cites (capped); if it cites none, the top-ranked few.
-// Everything else stays behind "Show more" so the chat isn't flooded with cards.
-function splitSources(sources: Source[], content: string): { keySources: Source[]; moreSources: Source[] } {
-  const citedIds = new Set((content.match(/\[S\d+\]/g) ?? []).map((m) => m.slice(1, -1)));
-  const cited = sources.filter((s) => citedIds.has(s.id));
-  const ranked = cited.length > 0 ? [...cited, ...sources.filter((s) => !citedIds.has(s.id))] : sources;
-  const keyCount = Math.min(MAX_KEY_SOURCES, cited.length > 0 ? cited.length : MAX_KEY_SOURCES);
-  return { keySources: ranked.slice(0, keyCount), moreSources: ranked.slice(keyCount) };
-}
-
 function formatTime(iso?: string): string | null {
   const date = parseServerDate(iso);
   return date ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
@@ -81,32 +66,8 @@ export default function MessageBubble({
 }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<1 | -1 | null>(null);
-  const [sourcesOpen, setSourcesOpen] = useState(false);
-  const [showMoreSources, setShowMoreSources] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const keyIdsRef = useRef<Set<string>>(new Set());
   const time = formatTime(message.createdAt);
   const isSpeaking = useSpeakingId() === message.id;
-
-  const sources = message.sources ?? [];
-  const { keySources, moreSources } = splitSources(sources, message.content);
-  keyIdsRef.current = new Set(keySources.map((s) => s.id));
-
-  // Stable identity (reads key ids from a ref) so MarkdownAnswer's memoized components don't churn.
-  const revealSource = useCallback((id: string) => {
-    setSourcesOpen(true);
-    if (!keyIdsRef.current.has(id)) setShowMoreSources(true);
-    // The click handler's state updates are flushed before the next frame, so the row exists by then.
-    requestAnimationFrame(() => {
-      const el = containerRef.current?.querySelector<HTMLElement>(`[data-source-id="${id}"]`);
-      if (!el) return;
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.remove("source-flash");
-      void el.offsetWidth; // restart the animation if the same source is revealed again
-      el.classList.add("source-flash");
-      setTimeout(() => el.classList.remove("source-flash"), 1600);
-    });
-  }, []);
 
   if (message.role === "user") {
     const delivered = message.id !== PENDING_USER_ID;
@@ -135,7 +96,7 @@ export default function MessageBubble({
   const tone = ACTION_TONES[isInfoCard ? "light" : "dark"];
 
   function handleCopy() {
-    navigator.clipboard?.writeText(message.content).then(() => {
+    navigator.clipboard?.writeText(stripCitations(message.content)).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
@@ -189,7 +150,7 @@ export default function MessageBubble({
   );
 
   return (
-    <div ref={containerRef} className="flex flex-col items-start gap-2 sm:pr-10">
+    <div className="flex flex-col items-start gap-2 sm:pr-10">
       {message.status === "streaming" && message.stage && !message.content && <StatusLine stage={message.stage} />}
 
       {isInfoCard
@@ -212,25 +173,8 @@ export default function MessageBubble({
               <MarkdownAnswer
                 content={message.content}
                 streaming={message.status === "streaming"}
-                onCitationClick={revealSource}
               />
-              {(keySources.length > 0 || actions) && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {keySources.length > 0 && (
-                    <button
-                      onClick={() => setSourcesOpen((open) => !open)}
-                      aria-expanded={sourcesOpen}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-semibold text-white/90 ring-1 ring-inset ring-white/15 transition hover:bg-white/15 hover:text-white active:scale-95"
-                    >
-                      <Library size={14} />
-                      {sourcesOpen ? "Hide sources" : "View sources"}
-                      <span className="rounded-full bg-white/20 px-1.5 text-[10px] tabular-nums">{sources.length}</span>
-                      <ChevronDown size={14} className={clsx("transition-transform", sourcesOpen && "rotate-180")} />
-                    </button>
-                  )}
-                  {actions && <div className="ml-auto">{actions}</div>}
-                </div>
-              )}
+              {actions && <div className="mt-3 flex justify-end">{actions}</div>}
             </div>
           )}
 
@@ -239,15 +183,6 @@ export default function MessageBubble({
           <Square size={9} fill="currentColor" />
           Stopped
         </span>
-      )}
-
-      {sourcesOpen && (
-        <SourceCards
-          keySources={keySources}
-          moreSources={moreSources}
-          showMore={showMoreSources}
-          onToggleMore={() => setShowMoreSources((more) => !more)}
-        />
       )}
 
       {message.status === "error" && message.error && (

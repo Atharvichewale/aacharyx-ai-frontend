@@ -1,7 +1,5 @@
-import { useNavigate } from "react-router-dom";
-import { ArrowLeftRight, Bot, Menu, Phone } from "lucide-react";
+import { Bot, Menu, Phone } from "lucide-react";
 import type { SessionContextData } from "../types";
-import ThemeToggle from "./ThemeToggle";
 
 interface ContextChipsProps {
   context: SessionContextData;
@@ -14,8 +12,6 @@ const CHIP =
   "inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-inset ring-white/20";
 
 export default function ContextChips({ context, onOpenSidebar, onTalkToTeacher }: ContextChipsProps) {
-  const navigate = useNavigate();
-
   return (
     <header className="relative shrink-0 overflow-hidden bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white">
       <div aria-hidden className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
@@ -75,17 +71,6 @@ export default function ContextChips({ context, onOpenSidebar, onTalkToTeacher }
             <span className="hidden xl:inline">Talk to a teacher</span>
           </button>
         )}
-
-        <ThemeToggle variant="onBrand" collapseOnMobile />
-
-        <button
-          className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-white/15 px-2.5 text-sm font-semibold ring-1 ring-inset ring-white/25 transition hover:bg-white/25 active:scale-95 sm:px-4"
-          onClick={() => navigate("/")}
-          aria-label="Change subject"
-        >
-          <ArrowLeftRight size={16} />
-          <span className="hidden sm:inline">Change subject</span>
-        </button>
       </div>
     </header>
   );

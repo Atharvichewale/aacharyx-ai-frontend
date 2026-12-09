@@ -15,7 +15,6 @@ import {
 import { ApiError, createSession, getCatalog } from "../api/client";
 import CascadingSelect, { type SelectOption } from "../components/CascadingSelect";
 import ErrorBanner from "../components/ErrorBanner";
-import ThemeToggle from "../components/ThemeToggle";
 import { PLAN_ID } from "../config";
 import { useSession } from "../state/SessionContext";
 import type { CatalogOption } from "../types";
@@ -334,9 +333,6 @@ export default function SelectionPage() {
         <div className="absolute -bottom-24 left-1/4 h-[22rem] w-[22rem] rounded-full bg-sky-300/20 blur-3xl dark:bg-sky-600/10" />
       </div>
 
-      <div className="absolute right-4 top-[42px] z-10 short:top-[26px] sm:right-6 lg:top-6">
-        <ThemeToggle />
-      </div>
 
       <div className="mx-auto grid min-h-dvh max-w-6xl content-center gap-10 px-4 py-10 short:py-6 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16 lg:py-16 short:lg:py-6">
         <section>

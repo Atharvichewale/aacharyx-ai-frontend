@@ -5,12 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="AacharyX AI — har doubt ka samadhan. Ask any doubt and get clear, step-by-step answers from your lessons." />
     <script>
-      // Apply the saved (or system) theme before first paint so there is no light/dark flash.
+      // Follow the device's light/dark setting (no in-app switch), and keep following it live.
       try {
-        var theme = localStorage.getItem("aacharyx-ai:theme");
-        if (theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-          document.documentElement.classList.add("dark");
-        }
+        var media = window.matchMedia("(prefers-color-scheme: dark)");
+        var applyTheme = function () {
+          document.documentElement.classList.toggle("dark", media.matches);
+        };
+        applyTheme();
+        if (media.addEventListener) media.addEventListener("change", applyTheme);
+        else if (media.addListener) media.addListener(applyTheme);
       } catch (e) {}
     </script>
     <link

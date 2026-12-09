@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import clsx from "clsx";
-import { ChevronRight, FileText, ListChecks, Lock, Plus, Search, Sparkles, Video, X } from "lucide-react";
+import { ChevronRight, Lock, Plus, Search, Sparkles, X } from "lucide-react";
 import type { OutlineResponse } from "../types";
 
 type Tab = "chats" | "topics";
@@ -166,26 +166,6 @@ export default function TopicSidebar({
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium leading-snug text-slate-800 dark:text-slate-100">
                     {chapter.name}
-                  </span>
-                  <span className="mt-1 flex gap-2.5 text-[11px] text-slate-400 dark:text-slate-500">
-                    {chapter.counts.notes > 0 && (
-                      <span className="inline-flex items-center gap-1" title="Revision notes">
-                        <FileText size={11} />
-                        {chapter.counts.notes}
-                      </span>
-                    )}
-                    {chapter.counts.videos > 0 && (
-                      <span className="inline-flex items-center gap-1" title="Video lessons">
-                        <Video size={11} />
-                        {chapter.counts.videos}
-                      </span>
-                    )}
-                    {chapter.counts.questions > 0 && (
-                      <span className="inline-flex items-center gap-1" title="Practice questions">
-                        <ListChecks size={11} />
-                        {chapter.counts.questions}
-                      </span>
-                    )}
                   </span>
                 </span>
                 <ChevronRight
